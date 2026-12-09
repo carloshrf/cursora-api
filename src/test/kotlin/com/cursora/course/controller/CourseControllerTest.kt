@@ -110,11 +110,11 @@ class CourseControllerTest {
             .statusCode(200)
             .body(
                 "name",
-                equalTo("Advanced MedVet")
+                equalTo("MedVet Intermediary")
             )
             .body(
                 "description",
-                equalTo("Advanced MedVet course")
+                equalTo("Intermediary")
             )
     }
 
