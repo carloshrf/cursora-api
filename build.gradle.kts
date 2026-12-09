@@ -2,6 +2,7 @@ plugins {
     kotlin("jvm") version "2.4.20"
     kotlin("plugin.allopen") version "2.4.20"
     id("io.quarkus")
+    id("org.jetbrains.kotlin.plugin.jpa") version "2.4.20"
 }
 
 repositories {
@@ -30,6 +31,8 @@ dependencies {
     implementation("io.quarkus:quarkus-rest")
     testImplementation("io.quarkus:quarkus-junit")
     testImplementation("io.rest-assured:rest-assured")
+    testImplementation("io.quarkus:quarkus-junit5")
+    testImplementation("io.mockk:mockk:1.14.13")
 }
 
 group = "com.cursora"
@@ -52,4 +55,8 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
         javaParameters = true
     }
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
