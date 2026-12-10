@@ -2,6 +2,7 @@ package com.cursora.course.controller
 
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
+import io.quarkus.test.security.TestSecurity
 import io.restassured.http.ContentType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -10,6 +11,15 @@ import org.hamcrest.Matchers.equalTo
 import java.util.UUID
 
 @QuarkusTest
+@TestSecurity(
+    user = "director",
+    roles = [
+        "read:courses",
+        "create:courses",
+        "update:courses",
+        "delete:courses"
+    ]
+)
 class CourseControllerTest {
 
     companion object {

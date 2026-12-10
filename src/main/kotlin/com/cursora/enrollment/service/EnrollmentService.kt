@@ -1,5 +1,8 @@
 package com.cursora.enrollment.service
 
+import com.cursora.audit.domain.AuditAction
+import com.cursora.audit.domain.AuditEntityType
+import com.cursora.audit.service.AuditService
 import com.cursora.course.repository.CourseRepository
 import com.cursora.enrollment.domain.Enrollment
 import com.cursora.enrollment.repository.EnrollmentRepository
@@ -8,6 +11,7 @@ import com.cursora.student.repository.StudentRepository
 import jakarta.ws.rs.NotFoundException
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import org.eclipse.microprofile.jwt.JsonWebToken
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
@@ -16,7 +20,9 @@ import java.util.UUID
 class EnrollmentService(
     private val enrollmentRepository: EnrollmentRepository,
     private val studentRepository: StudentRepository,
-    private val courseRepository: CourseRepository
+    private val courseRepository: CourseRepository,
+    private val auditService: AuditService,
+    private val jwt: JsonWebToken
 ) {
 
     @Transactional
@@ -40,6 +46,14 @@ class EnrollmentService(
 
         enrollmentRepository.persist(enrollment)
 
+        auditService.register(
+            entityType = AuditEntityType.ENROLLMENT,
+            entityId = enrollment.id,
+            description = "${student.name} - ${course.name}",
+            action = AuditAction.CREATE,
+            userId = jwt.getClaim<String>("https://cursora.local/name")
+        )
+
         return enrollment
     }
 
@@ -53,6 +67,21 @@ class EnrollmentService(
 
     @Transactional
     fun delete(id: UUID): Boolean {
-        return enrollmentRepository.deleteById(id)
+        val enrollment = enrollmentRepository.findById(id)
+            ?: return false
+
+        val deleted = enrollmentRepository.deleteById(id)
+
+        if (deleted) {
+            auditService.register(
+                entityType = AuditEntityType.ENROLLMENT,
+                entityId = enrollment.id,
+                description = "${enrollment.student.name} - ${enrollment.course.name}",
+                action = AuditAction.DELETE,
+                userId = jwt.getClaim<String>("https://cursora.local/name")
+            )
+        }
+
+        return deleted
     }
 }

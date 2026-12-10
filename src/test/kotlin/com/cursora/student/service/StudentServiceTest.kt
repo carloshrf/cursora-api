@@ -1,5 +1,8 @@
 package com.cursora.student.service
 
+import com.cursora.audit.domain.AuditAction
+import com.cursora.audit.domain.AuditEntityType
+import com.cursora.audit.service.AuditService
 import com.cursora.shared.exception.BusinessException
 import com.cursora.student.domain.Student
 import com.cursora.student.repository.StudentRepository
@@ -7,10 +10,12 @@ import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.security.Principal
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -21,10 +26,17 @@ class StudentServiceTest {
 
     private lateinit var student: Student
 
+    private lateinit var auditService: AuditService
+    private lateinit var jwt: JsonWebToken
+
     @BeforeEach
     fun setUp() {
         repository = mockk()
-        service = StudentService(repository)
+        auditService = mockk(relaxed = true)
+        jwt = mockk()
+        every { jwt.getClaim<String>("https://cursora.local/name") } returns "coordinator-test"
+
+        service = StudentService(repository, auditService, jwt)
 
         student = Student(
             id = UUID.randomUUID(),
@@ -36,7 +48,7 @@ class StudentServiceTest {
     }
 
     @Test
-    fun `should create student successfully`() {
+    fun `should create student successfully and audit`() {
         every { repository.existsByEmail("john@email.com") } returns false
         justRun { repository.persist(any<Student>()) }
 
@@ -51,6 +63,16 @@ class StudentServiceTest {
 
         verify(exactly = 1) {
             repository.persist(any<Student>())
+        }
+
+        verify(exactly = 1) {
+            auditService.register(
+                entityType = AuditEntityType.STUDENT,
+                entityId = result.id,
+                description = "John Doe",
+                action = AuditAction.CREATE,
+                userId = "coordinator-test"
+            )
         }
     }
 
@@ -123,7 +145,7 @@ class StudentServiceTest {
     }
 
     @Test
-    fun `should update student successfully`() {
+    fun `should update student and audit successfully`() {
         every { repository.findById(student.id) } returns student
         every {
             repository.existsByEmail("new@email.com", student.id)
@@ -138,6 +160,16 @@ class StudentServiceTest {
         assertNotNull(result)
         assertEquals("Jane Doe", result?.name)
         assertEquals("new@email.com", result?.email)
+
+        verify(exactly = 1) {
+            auditService.register(
+                entityType = AuditEntityType.STUDENT,
+                entityId = student.id,
+                description = "Jane Doe",
+                action = AuditAction.UPDATE,
+                userId = "coordinator-test"
+            )
+        }
     }
 
     @Test
@@ -174,8 +206,9 @@ class StudentServiceTest {
     }
 
     @Test
-    fun `should delete existing student`() {
+    fun `should delete existing student and audit`() {
         every { repository.deleteById(student.id) } returns true
+        every { repository.findById(student.id) } returns student
 
         val result = service.delete(student.id)
 
@@ -184,16 +217,38 @@ class StudentServiceTest {
         verify(exactly = 1) {
             repository.deleteById(student.id)
         }
+
+        verify(exactly = 1) {
+            auditService.register(
+                entityType = AuditEntityType.STUDENT,
+                entityId = student.id,
+                description = student.name,
+                action = AuditAction.DELETE,
+                userId = "coordinator-test"
+            )
+        }
     }
 
     @Test
-    fun `should return false when deleting nonexistent student`() {
+    fun `should return false when deleting nonexistent student and not audit`() {
         val id = UUID.randomUUID()
 
+        every { repository.findById(id) } returns null
         every { repository.deleteById(id) } returns false
+
 
         val result = service.delete(id)
 
         assertFalse(result)
+
+        verify(exactly = 0) {
+            auditService.register(
+                entityType = any(),
+                entityId = any(),
+                description = any(),
+                action = any(),
+                userId = any()
+            )
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.cursora.student.controller
 import com.cursora.student.dto.StudentRequest
 import com.cursora.student.dto.StudentResponse
 import com.cursora.student.service.StudentService
+import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.validation.Valid
 import jakarta.ws.rs.Consumes
@@ -27,6 +28,7 @@ class StudentController(
 ) {
 
     @POST
+    @RolesAllowed("create:students")
     fun create(@Valid request: StudentRequest): Response {
         val student = studentService.create(
             name = request.name,
@@ -39,6 +41,7 @@ class StudentController(
     }
 
     @GET
+    @RolesAllowed("read:students")
     fun findAll(): List<StudentResponse> {
         return studentService.findAll()
             .map(StudentResponse::from)
@@ -46,6 +49,7 @@ class StudentController(
 
     @GET
     @Path("/{id}")
+    @RolesAllowed("read:students")
     fun findById(@PathParam("id") id: UUID): Response {
         val student = studentService.findById(id)
             ?: throw NotFoundException("Student not found")
@@ -55,6 +59,7 @@ class StudentController(
 
     @PUT
     @Path("/{id}")
+    @RolesAllowed("update:students")
     fun update(
         @PathParam("id") id: UUID,
         @Valid request: StudentRequest
@@ -70,6 +75,7 @@ class StudentController(
 
     @DELETE
     @Path("/{id}")
+    @RolesAllowed("delete:students")
     fun delete(@PathParam("id") id: UUID): Response {
         val deleted = studentService.delete(id)
 

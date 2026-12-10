@@ -1,5 +1,8 @@
 package com.cursora.enrollment.service
 
+import com.cursora.audit.domain.AuditAction
+import com.cursora.audit.domain.AuditEntityType
+import com.cursora.audit.service.AuditService
 import com.cursora.course.domain.Course
 import com.cursora.course.repository.CourseRepository
 import com.cursora.enrollment.domain.Enrollment
@@ -11,9 +14,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.ws.rs.NotFoundException
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.security.Principal
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -23,17 +28,25 @@ class EnrollmentServiceTest {
     private lateinit var studentRepository: StudentRepository
     private lateinit var courseRepository: CourseRepository
     private lateinit var enrollmentService: EnrollmentService
+    private lateinit var auditService: AuditService
+    private lateinit var jwt: JsonWebToken
 
     @BeforeEach
     fun setUp() {
         enrollmentRepository = mockk()
         studentRepository = mockk()
         courseRepository = mockk()
+        auditService = mockk(relaxed = true)
+        jwt = mockk()
+
+        every { jwt.getClaim<String>("https://cursora.local/name") } returns "coordinator-test"
 
         enrollmentService = EnrollmentService(
             enrollmentRepository,
             studentRepository,
-            courseRepository
+            courseRepository,
+            auditService,
+            jwt
         )
     }
 
@@ -58,6 +71,16 @@ class EnrollmentServiceTest {
 
         verify(exactly = 1) {
             enrollmentRepository.persist(any<Enrollment>())
+        }
+
+        verify(exactly = 1) {
+            auditService.register(
+                entityType = AuditEntityType.ENROLLMENT,
+                entityId = result.id,
+                description = "${student.name} - ${course.name}",
+                action = AuditAction.CREATE,
+                userId = "coordinator-test"
+            )
         }
     }
 
@@ -153,15 +176,29 @@ class EnrollmentServiceTest {
 
     @Test
     fun `should delete enrollment successfully`() {
-        val enrollmentId = UUID.randomUUID()
+        val enrollment = createEnrollment()
+        val id = enrollment.id
 
         every {
-            enrollmentRepository.deleteById(enrollmentId)
+            enrollmentRepository.deleteById(id)
         } returns true
+        every {
+            enrollmentRepository.findById(id)
+        } returns enrollment
 
-        val result = enrollmentService.delete(enrollmentId)
+        val result = enrollmentService.delete(id)
 
         assertTrue(result)
+
+        verify(exactly = 1) {
+            auditService.register(
+                entityType = AuditEntityType.ENROLLMENT,
+                entityId = id,
+                description = "${enrollment.student.name} - ${enrollment.course.name}",
+                action = AuditAction.DELETE,
+                userId = "coordinator-test"
+            )
+        }
     }
 
     @Test
@@ -171,10 +208,23 @@ class EnrollmentServiceTest {
         every {
             enrollmentRepository.deleteById(enrollmentId)
         } returns false
+        every {
+            enrollmentRepository.findById(enrollmentId)
+        } returns null
 
         val result = enrollmentService.delete(enrollmentId)
 
         assertFalse(result)
+
+        verify(exactly = 0) {
+            auditService.register(
+                entityType = any(),
+                entityId = any(),
+                description = any(),
+                action = any(),
+                userId = any()
+            )
+        }
     }
 
     private fun createStudent(): Student {

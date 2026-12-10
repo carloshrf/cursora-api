@@ -3,6 +3,7 @@ package com.cursora.course.controller
 import com.cursora.course.dto.CourseRequest
 import com.cursora.course.dto.CourseResponse
 import com.cursora.course.service.CourseService
+import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.validation.Valid
 import jakarta.ws.rs.*
@@ -19,6 +20,7 @@ class CourseController(
 ) {
 
     @POST
+    @RolesAllowed("create:courses")
     fun create(@Valid request: CourseRequest): Response {
         val course = courseService.create(
             name = request.name,
@@ -31,12 +33,14 @@ class CourseController(
     }
 
     @GET
+    @RolesAllowed("read:courses")
     fun findAll(): List<CourseResponse> {
         return courseService.findAll().map(CourseResponse::from)
     }
 
     @GET
     @Path("/{id}")
+    @RolesAllowed("read:courses")
     fun findById(@PathParam("id") id: UUID): CourseResponse {
         val course = courseService.findById(id)
             ?: throw NotFoundException("Course not found")
@@ -46,6 +50,7 @@ class CourseController(
 
     @PUT
     @Path("/{id}")
+    @RolesAllowed("update:courses")
     fun update(
         @PathParam("id") id: UUID,
         @Valid request: CourseRequest
@@ -61,6 +66,7 @@ class CourseController(
 
     @DELETE
     @Path("/{id}")
+    @RolesAllowed("delete:courses")
     fun delete(@PathParam("id") id: UUID): Response {
         val deleted = courseService.delete(id)
 

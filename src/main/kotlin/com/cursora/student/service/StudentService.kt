@@ -3,6 +3,10 @@ package com.cursora.student.service
 import com.cursora.student.domain.Student
 import com.cursora.shared.exception.BusinessException
 import com.cursora.student.repository.StudentRepository
+import com.cursora.audit.domain.AuditAction
+import com.cursora.audit.domain.AuditEntityType
+import com.cursora.audit.service.AuditService
+import org.eclipse.microprofile.jwt.JsonWebToken
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import java.time.OffsetDateTime
@@ -11,7 +15,9 @@ import java.util.UUID
 
 @ApplicationScoped
 class StudentService(
-    private val studentRepository: StudentRepository
+    private val studentRepository: StudentRepository,
+    private val auditService: AuditService,
+    private val jwt: JsonWebToken
 ) {
 
     @Transactional
@@ -42,6 +48,14 @@ class StudentService(
         )
 
         studentRepository.persist(student)
+
+        auditService.register(
+            entityType = AuditEntityType.STUDENT,
+            entityId = student.id,
+            description = student.name,
+            action = AuditAction.CREATE,
+            userId = jwt.getClaim<String>("https://cursora.local/name")
+        )
 
         return student
     }
@@ -77,12 +91,34 @@ class StudentService(
         student.email = normalizedEmail
         student.updatedAt = OffsetDateTime.now(ZoneOffset.UTC)
 
+        auditService.register(
+            entityType = AuditEntityType.STUDENT,
+            entityId = student.id,
+            description = student.name,
+            action = AuditAction.UPDATE,
+            userId = jwt.getClaim<String>("https://cursora.local/name")
+        )
+
         return student
     }
 
     @Transactional
     fun delete(id: UUID): Boolean {
-        return studentRepository.deleteById(id)
+        val student = studentRepository.findById(id);
+
+        val deleted = studentRepository.deleteById(id)
+
+        if (deleted && student != null) {
+            auditService.register(
+                entityType = AuditEntityType.STUDENT,
+                entityId = student.id,
+                description = student.name,
+                action = AuditAction.DELETE,
+                userId = jwt.getClaim<String>("https://cursora.local/name")
+            )
+        }
+
+        return deleted;
     }
 
 }

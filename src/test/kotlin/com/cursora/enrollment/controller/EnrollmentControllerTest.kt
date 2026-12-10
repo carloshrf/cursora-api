@@ -1,6 +1,7 @@
 package com.cursora.enrollment.controller
 
 import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.security.TestSecurity
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import jakarta.inject.Inject
@@ -10,7 +11,14 @@ import java.util.UUID
 import javax.sql.DataSource
 
 @QuarkusTest
-class EnrollmentControllerTest {
+@TestSecurity(
+    user = "director",
+    roles = [
+        "read:enrollments",
+        "create:enrollments",
+        "delete:enrollments"
+    ]
+)class EnrollmentControllerTest {
 
     companion object {
         private const val ENDPOINT = "/api/v1/enrollments"

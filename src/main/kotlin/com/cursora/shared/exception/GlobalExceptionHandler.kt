@@ -8,6 +8,8 @@ import jakarta.ws.rs.core.Response
 import jakarta.ws.rs.core.UriInfo
 import jakarta.ws.rs.ext.ExceptionMapper
 import jakarta.ws.rs.ext.Provider
+import jakarta.persistence.PersistenceException
+import org.hibernate.exception.ConstraintViolationException as HibernateConstraintViolationException
 
 @Provider
 class GlobalExceptionHandler(
@@ -16,6 +18,26 @@ class GlobalExceptionHandler(
 
     override fun toResponse(exception: Throwable): Response {
         val (status, error, message) = when (exception) {
+
+            is PersistenceException -> {
+                val constraintViolation = generateSequence(exception as Throwable?) { it.cause }
+                    .filterIsInstance<HibernateConstraintViolationException>()
+                    .firstOrNull()
+
+                if (constraintViolation?.sqlException?.sqlState == "23503") {
+                    Triple(
+                        409,
+                        "Conflict",
+                        "Cannot delete resource because it is being used by another resource"
+                    )
+                } else {
+                    Triple(
+                        500,
+                        "Internal Server Error",
+                        "An unexpected error occurred"
+                    )
+                }
+            }
 
             is BusinessException -> Triple(
                 409,

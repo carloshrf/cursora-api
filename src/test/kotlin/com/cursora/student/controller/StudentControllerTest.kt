@@ -2,6 +2,7 @@ package com.cursora.student.controller
 
 import org.junit.jupiter.api.Assertions.assertTrue
 import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.security.TestSecurity
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import org.hamcrest.Matchers.*
@@ -9,6 +10,15 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 
 @QuarkusTest
+@TestSecurity(
+    user = "coordinator",
+    roles = [
+        "read:students",
+        "create:students",
+        "update:students",
+        "delete:students"
+    ]
+)
 class StudentControllerTest {
 
     companion object {

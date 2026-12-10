@@ -1,17 +1,23 @@
 package com.cursora.course.service
 
+import com.cursora.audit.domain.AuditAction
+import com.cursora.audit.domain.AuditEntityType
+import com.cursora.audit.service.AuditService
 import com.cursora.course.domain.Course
 import com.cursora.course.repository.CourseRepository
 import com.cursora.shared.exception.BusinessException
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import org.eclipse.microprofile.jwt.JsonWebToken
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 
 @ApplicationScoped
 class CourseService(
-    private val courseRepository: CourseRepository
+    private val courseRepository: CourseRepository,
+    private val auditService: AuditService,
+    private val jwt: JsonWebToken
 ) {
 
     @Transactional
@@ -33,6 +39,14 @@ class CourseService(
         )
 
         courseRepository.persist(course)
+
+        auditService.register(
+            entityType = AuditEntityType.COURSE,
+            entityId = course.id,
+            description = course.name,
+            action = AuditAction.CREATE,
+            userId = jwt.getClaim<String>("https://cursora.local/name")
+        )
 
         return course
     }
@@ -64,11 +78,33 @@ class CourseService(
         course.description = description?.trim()?.takeIf { it.isNotEmpty() }
         course.updatedAt = OffsetDateTime.now(ZoneOffset.UTC)
 
+        auditService.register(
+            entityType = AuditEntityType.COURSE,
+            entityId = course.id,
+            description = course.name,
+            action = AuditAction.UPDATE,
+            userId = jwt.getClaim<String>("https://cursora.local/name")
+        )
+
         return course
     }
 
     @Transactional
     fun delete(id: UUID): Boolean {
-        return courseRepository.deleteById(id)
+        val course = courseRepository.findById(id)
+
+        val deleted = courseRepository.deleteById(id)
+
+        if (deleted && course != null) {
+            auditService.register(
+                entityType = AuditEntityType.COURSE,
+                entityId = course.id,
+                description = course.name,
+                action = AuditAction.DELETE,
+                userId = jwt.getClaim<String>("https://cursora.local/name")
+            )
+        }
+
+        return deleted
     }
 }

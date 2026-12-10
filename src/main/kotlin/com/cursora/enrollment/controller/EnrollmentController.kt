@@ -3,6 +3,7 @@ package com.cursora.enrollment.controller
 import com.cursora.enrollment.dto.EnrollmentRequest
 import com.cursora.enrollment.dto.EnrollmentResponse
 import com.cursora.enrollment.service.EnrollmentService
+import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.validation.Valid
 import jakarta.ws.rs.DELETE
@@ -26,6 +27,7 @@ class EnrollmentController(
 ) {
 
     @POST
+    @RolesAllowed("create:enrollments")
     fun create(@Valid request: EnrollmentRequest): Response {
         val enrollment = enrollmentService.create(
             studentId = request.studentId,
@@ -39,6 +41,7 @@ class EnrollmentController(
 
     @GET
     @Path("/course/{courseId}")
+    @RolesAllowed("read:enrollments")
     fun findByCourseId(
         @PathParam("courseId") courseId: UUID
     ): List<EnrollmentResponse> {
@@ -48,6 +51,7 @@ class EnrollmentController(
 
     @GET
     @Path("/student/{studentId}")
+    @RolesAllowed("read:enrollments")
     fun findByStudentId(
         @PathParam("studentId") studentId: UUID
     ): List<EnrollmentResponse> {
@@ -57,6 +61,7 @@ class EnrollmentController(
 
     @DELETE
     @Path("/{id}")
+    @RolesAllowed("delete:enrollments")
     fun delete(@PathParam("id") id: UUID): Response {
         val deleted = enrollmentService.delete(id)
 
