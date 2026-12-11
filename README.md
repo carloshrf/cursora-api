@@ -2,6 +2,45 @@
 
 Backend da aplicação **Cursora**, uma plataforma de gestão acadêmica desenvolvida com Kotlin e Quarkus. A API disponibiliza os recursos para gerenciamento de alunos, cursos e matrículas, além de registrar as operações realizadas no sistema para fins de auditoria.
 
+## Notas do desenvolvedor
+Hello, aqui é o Carlos. Vindo para declarar que teve sim utilização da IA. Utilizei o ChatGPT (básico, sem assinatura) com um plugin para auxiliar no desenvolvimento, evitei usar IA diretamente na IDE para evitar que realizasse muitas mudanças fora do escopo que espero que a IA modifique por conta, até porque se trata de um teste.
+
+- Usei IA para ajudar com a cobertura de testes e parte da implementação do 0Auth (nunca havia implementado com java/kotlin). 
+
+- Também utilizei para fazer alguns arcabolços como de alguns controllers e serviços. 
+
+- E por fim, foi necessário para resolver alguns problemas que surgiram na criação do docker compose do projeto empacotado (front e backend), como falhas na build e problemas com a env entre projetos. 
+
+- Apesar do uso da IA teve sim revisão para buscar evitar qualquer desvio nas implementações.
+
+- Escolhi fazer a aplicação como monolito modular, que faz muito mais sentido em cima da proposta do desafio, por ter poucos modulos, poucas operações e poucas lógica de negócio (talvez a parte mais movimentada tenha sido a autenticação), o que deixa a estrutura muito mais enxuta e legivel.
+
+- Optei pelo 0Auth para autenticação pois já tive uma experiencia em uma aplicação web com vue + node. Mesmo nunca tendo feito com Kotlin acho que a curva de aprendizado fica bem menor para execução do teste devido ao fator experiência.
+
+- Escolhi o Redis para fazer o registro de auditorias, pois além de ser dentre as opções o que mais tive experiência, fez sentido para a proposta. Tecnicamente falando o ideal aqui seria entre Cassandra e Mongodb, mas Mongodb na primeira colocação.
+
+- Notei que restou uma validação para impedir que acessos a rotas inexistentes retornassem 500
+
+- Faltou fazer uma integração para utilizar banco e redis de testes na execução de testes e não no próprio banco de dev, o que gera confusão com quantidades de dados massivos gerados no teste.
+
+- Não utilizei o esquema de try e catch para tratar de forma ideal os fluxos de execução
+
+- Não verifiquei o coverage dos testes, então por mais que tenham bastante testes podem ter lógicas que não estão sendo testadas
+
+== Frontend ==
+
+- Para o frontend usei IA para ajudar na estruturação de testes e parte da estilização/design do front. Muito do que precisei foi por necessidade para cumprir com o prazo e buscar entregar o máximo de forma funcional.
+
+- Tive alguns problemas iniciais na versão do Angular que utilizei, a 17, tentei fazer upgrade (já com algumas implementações) e acabei voltando e mantendo a versão 17 devido a alguns conflitos apesar de algumas vulnerabilidades da versão. O correto no caso seria começar na 22 ou alguma versão próxima.
+
+- Não sou a pessoa mais criativa na elaboração de interfaces, então tentei fazer algo muito simples.
+
+- Minha escolha em usar o Css puro ao invés de SCSS ou Sass foi mais pessoal pois gosto e a muito tempo já vinha usando o css utilitário, como o tailwind.
+
+
+## ⚠️ Importante! ⚠️
+Para executar o projeto completo, basta acessar a branch front+back e ler as instruções no [readme.md](https://github.com/carloshrf/cursora-api/blob/front%2Bback/README.md)
+
 ## Tecnologias utilizadas
 
 - Kotlin
