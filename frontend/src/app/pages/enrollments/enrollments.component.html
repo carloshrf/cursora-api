@@ -1,0 +1,150 @@
+<div class="enrollments-page">
+  <div class="page-heading">
+    <div>
+      <h2>Matrículas</h2>
+      <p>Gerencie as matrículas dos alunos nos cursos.</p>
+    </div>
+
+    @if (hasPermission("create:enrollments")) {
+      <button type="button" class="primary-button" (click)="openForm()">
+        + Nova matrícula
+      </button>
+    }
+  </div>
+
+  @if (showForm && hasPermission("create:enrollments")) {
+    <section class="form-section">
+      <div class="form-header">
+        <h3>Nova matrícula</h3>
+
+        <button type="button" class="close-button" (click)="closeForm()">
+          ×
+        </button>
+      </div>
+
+      <form (ngSubmit)="saveEnrollment()" #enrollmentFormRef="ngForm">
+        <div class="form-fields">
+          <div class="form-group">
+            <label for="student">Aluno</label>
+
+            <select
+              id="student"
+              name="studentId"
+              [(ngModel)]="enrollmentForm.studentId"
+              required
+            >
+              <option value="" disabled>Selecione um aluno</option>
+
+              @for (student of students; track student.id) {
+                <option [value]="student.id">
+                  {{ student.name }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="course">Curso</label>
+
+            <select
+              id="course"
+              name="courseId"
+              [(ngModel)]="enrollmentForm.courseId"
+              required
+            >
+              <option value="" disabled>Selecione um curso</option>
+
+              @for (course of courses; track course.id) {
+                <option [value]="course.id">
+                  {{ course.name }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (formError) {
+          <p class="form-error">{{ formError }}</p>
+        }
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeForm()"
+            [disabled]="saving"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="saving || enrollmentFormRef.invalid"
+          >
+            {{ saving ? "Salvando..." : "Matricular aluno" }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="enrollments-section">
+    <div class="section-header">
+      <div>
+        <h3>Todas as matrículas</h3>
+        <span>{{ enrollments.length }} matrícula(s) cadastrada(s)</span>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="feedback">Carregando matrículas...</div>
+    } @else if (errorMessage) {
+      <div class="feedback error">
+        {{ errorMessage }}
+
+        <button type="button" (click)="loadData()">Tentar novamente</button>
+      </div>
+    } @else if (enrollments.length === 0) {
+      <div class="feedback">Nenhuma matrícula cadastrada.</div>
+    } @else {
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Aluno</th>
+              <th>Curso</th>
+              <th>Data da matrícula</th>
+              @if (hasPermission("delete:enrollments")) {
+                <th>Ações</th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (enrollment of enrollments; track enrollment.id) {
+              <tr>
+                <td>{{ enrollment.studentName }}</td>
+                <td>{{ enrollment.courseName }}</td>
+                <td>{{ enrollment.enrolledAt | date: "dd/MM/yyyy HH:mm" }}</td>
+                <td>
+                  <div class="action-buttons">
+                    @if (hasPermission("delete:enrollments")) {
+                      <button
+                        type="button"
+                        class="delete-button"
+                        (click)="deleteEnrollment(enrollment)"
+                      >
+                        ❌
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,54 @@
+<div class="audit-page">
+  <div class="page-heading">
+    <div>
+      <h2>Auditoria</h2>
+      <p>Consulte o histórico de alterações realizadas na plataforma.</p>
+    </div>
+  </div>
+
+  <section class="audit-section">
+    <div class="section-header">
+      <div>
+        <h3>Todos os eventos</h3>
+        <span>{{ events.length }} evento(s) registrado(s)</span>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="feedback">Carregando eventos...</div>
+    } @else if (errorMessage) {
+      <div class="feedback error">
+        {{ errorMessage }}
+        <button type="button" (click)="loadEvents()">Tentar novamente</button>
+      </div>
+    } @else if (events.length === 0) {
+      <div class="feedback">Nenhum evento de auditoria registrado.</div>
+    } @else {
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Ação</th>
+              <th>Entidade</th>
+              <th>Descrição</th>
+              <th>Usuário</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (event of events; track event.id) {
+              <tr>
+                <td>{{ event.timestamp | date: "dd/MM/yyyy HH:mm:ss" }}</td>
+                <td>{{ event.action }}</td>
+                <td>{{ event.entityType }}</td>
+                <td>{{ event.description }}</td>
+                <td>{{ event.userId || "gerado em teste" }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

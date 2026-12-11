@@ -1,0 +1,336 @@
+<div class="courses-page">
+  <div class="page-heading">
+    <div>
+      <h2>Cursos</h2>
+      <p>Gerencie os cursos disponíveis na plataforma.</p>
+    </div>
+
+    @if (hasPermission("create:courses")) {
+      <button type="button" class="primary-button" (click)="openForm()">
+        + Novo curso
+      </button>
+    }
+  </div>
+
+  @if (
+    showForm &&
+    (hasPermission("create:courses") || hasPermission("update:courses"))
+  ) {
+    <section class="form-section">
+      <div class="form-header">
+        <h3>{{ editingCourseId ? "Editar curso" : "Novo curso" }}</h3>
+        <button type="button" class="close-button" (click)="closeForm()">
+          ×
+        </button>
+      </div>
+
+      <form (ngSubmit)="saveCourse()" #courseFormRef="ngForm">
+        <div class="form-fields">
+          <div class="form-group">
+            <label for="name">Nome</label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              [(ngModel)]="courseForm.name"
+              placeholder="Digite o nome do curso"
+              maxlength="150"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="description">Descrição</label>
+            <textarea
+              id="description"
+              name="description"
+              [(ngModel)]="courseForm.description"
+              placeholder="Descreva o curso (opcional)"
+              rows="3"
+            ></textarea>
+          </div>
+        </div>
+
+        @if (formError) {
+          <p class="form-error">{{ formError }}</p>
+        }
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeForm()"
+            [disabled]="saving"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="saving || courseFormRef.invalid"
+          >
+            {{
+              saving
+                ? "Salvando..."
+                : editingCourseId
+                  ? "Salvar alterações"
+                  : "Cadastrar curso"
+            }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="courses-section">
+    <div class="section-header">
+      <div>
+        <h3>Todos os cursos</h3>
+        <span>{{ courses.length }} curso(s) cadastrado(s)</span>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="feedback">Carregando cursos...</div>
+    } @else if (errorMessage) {
+      <div class="feedback error">
+        {{ errorMessage }}
+        <button type="button" (click)="loadCourses()">Tentar novamente</button>
+      </div>
+    } @else if (courses.length === 0) {
+      <div class="feedback">Nenhum curso cadastrado.</div>
+    } @else {
+      <div class="table-container">
+        <table class="courses-table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Descrição</th>
+              <th>Alunos matriculados</th>
+              <th>Alunos</th>
+
+              @if (
+                hasPermission("update:courses") ||
+                hasPermission("delete:courses")
+              ) {
+                <th>Ações</th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (course of courses; track course.id) {
+              <tr class="course-row">
+                <td data-label="Nome">
+                  {{ course.name }}
+                </td>
+
+                <td data-label="Descrição">
+                  {{ course.description || "Sem descrição" }}
+                </td>
+
+                <td data-label="Alunos matriculados">
+                  <span class="students-count">
+                    {{ course.studentsCount }}
+                  </span>
+                </td>
+
+                <td data-label="Alunos">
+                  <button
+                    type="button"
+                    class="secondary-button expand-button"
+                    (click)="viewStudents(course)"
+                    [attr.aria-expanded]="selectedCourse?.id === course.id"
+                  >
+                    {{
+                      selectedCourse?.id === course.id
+                        ? "Ocultar alunos"
+                        : "Gerenciar alunos"
+                    }}
+                  </button>
+                </td>
+
+                @if (
+                  hasPermission("update:courses") ||
+                  hasPermission("delete:courses")
+                ) {
+                  <td data-label="Ações">
+                    <div class="action-buttons">
+                      @if (hasPermission("update:courses")) {
+                        <button
+                          type="button"
+                          class="edit-button"
+                          (click)="editCourse(course)"
+                        >
+                          ✏️
+                        </button>
+                      }
+
+                      @if (hasPermission("delete:courses")) {
+                        <button
+                          type="button"
+                          class="delete-button"
+                          (click)="deleteCourse(course)"
+                        >
+                          ❌
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+
+              @if (selectedCourse?.id === course.id) {
+                <tr class="students-expanded-row">
+                  <td
+                    [attr.colspan]="
+                      hasPermission('update:courses') ||
+                      hasPermission('delete:courses')
+                        ? 5
+                        : 4
+                    "
+                  >
+                    <div class="students-inline">
+                      <div class="students-inline-header">
+                        <div>
+                          <h4>Alunos matriculados</h4>
+                          <span> {{ course.studentsCount }} aluno(s) </span>
+                        </div>
+                      </div>
+
+                      @if (hasPermission("create:enrollments")) {
+                        <div class="enrollment-inline-form">
+                          <div class="form-group">
+                            <label [for]="'student-' + course.id">
+                              Matricular aluno
+                            </label>
+
+                            <select
+                              [id]="'student-' + course.id"
+                              [(ngModel)]="selectedStudentId"
+                              [ngModelOptions]="{ standalone: true }"
+                              [disabled]="
+                                enrolling ||
+                                loadingStudents ||
+                                availableStudents.length === 0
+                              "
+                            >
+                              <option value="" disabled>
+                                Selecione um aluno
+                              </option>
+
+                              @for (
+                                student of availableStudents;
+                                track student.id
+                              ) {
+                                <option [value]="student.id">
+                                  {{ student.name }} ({{ student.email }})
+                                </option>
+                              }
+                            </select>
+                          </div>
+
+                          <button
+                            type="button"
+                            class="primary-button"
+                            (click)="saveEnrollment()"
+                            [disabled]="
+                              enrolling || loadingStudents || !selectedStudentId
+                            "
+                          >
+                            {{ enrolling ? "Matriculando..." : "Matricular" }}
+                          </button>
+                        </div>
+
+                        @if (
+                          availableStudents.length === 0 &&
+                          !loadingStudents &&
+                          !studentsErrorMessage
+                        ) {
+                          <p class="empty-available-students">
+                            Nenhum aluno disponível para matrícula.
+                          </p>
+                        }
+
+                        @if (enrollmentErrorMessage) {
+                          <p class="form-error">
+                            {{ enrollmentErrorMessage }}
+                          </p>
+                        }
+                      }
+
+                      @if (loadingStudents) {
+                        <div class="feedback">Carregando alunos...</div>
+                      } @else if (studentsErrorMessage) {
+                        <div class="feedback error">
+                          {{ studentsErrorMessage }}
+
+                          <button type="button" (click)="reloadStudents()">
+                            Tentar novamente
+                          </button>
+                        </div>
+                      } @else if (students.length === 0) {
+                        <div class="empty-students">
+                          Nenhum aluno matriculado neste curso.
+                        </div>
+                      } @else {
+                        <div class="students-table-container">
+                          <table class="students-inline-table">
+                            <thead>
+                              <tr>
+                                <th>Nome</th>
+                                <th>E-mail</th>
+
+                                @if (hasPermission("delete:enrollments")) {
+                                  <th>Ações</th>
+                                }
+                              </tr>
+                            </thead>
+
+                            <tbody>
+                              @for (student of students; track student.id) {
+                                <tr>
+                                  <td data-label="Nome">
+                                    {{ student.name }}
+                                  </td>
+
+                                  <td data-label="E-mail">
+                                    {{ student.email }}
+                                  </td>
+
+                                  @if (hasPermission("delete:enrollments")) {
+                                    <td data-label="Ações">
+                                      <button
+                                        type="button"
+                                        class="delete-button"
+                                        [disabled]="
+                                          !enrollmentsByStudentId[student.id]
+                                        "
+                                        (click)="
+                                          deleteEnrollment(
+                                            enrollmentsByStudentId[student.id]
+                                          )
+                                        "
+                                      >
+                                        Remover matrícula
+                                      </button>
+                                    </td>
+                                  }
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
