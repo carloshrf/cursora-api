@@ -9,56 +9,81 @@ import jakarta.ws.rs.core.UriInfo
 import jakarta.ws.rs.ext.ExceptionMapper
 import jakarta.ws.rs.ext.Provider
 import jakarta.persistence.PersistenceException
+import java.sql.SQLException
 import org.hibernate.exception.ConstraintViolationException as HibernateConstraintViolationException
 
 @Provider
 class GlobalExceptionHandler(
     @Context private val uriInfo: UriInfo
 ) : ExceptionMapper<Throwable> {
+    private fun hasForeignKeyViolation(exception: Throwable): Boolean {
+        var cause: Throwable? = exception
 
-    override fun toResponse(exception: Throwable): Response {
-        val (status, error, message) = when (exception) {
+        while (cause != null) {
+            if (cause is HibernateConstraintViolationException) {
+                var sqlException: SQLException? = cause.sqlException
 
-            is PersistenceException -> {
-                val constraintViolation = generateSequence(exception as Throwable?) { it.cause }
-                    .filterIsInstance<HibernateConstraintViolationException>()
-                    .firstOrNull()
+                while (sqlException != null) {
+                    if (sqlException.sqlState == "23503") {
+                        return true
+                    }
 
-                if (constraintViolation?.sqlException?.sqlState == "23503") {
-                    Triple(
-                        409,
-                        "Conflict",
-                        "Cannot delete resource because it is being used by another resource"
-                    )
-                } else {
-                    Triple(
-                        500,
-                        "Internal Server Error",
-                        "An unexpected error occurred"
-                    )
+                    sqlException = sqlException.nextException
                 }
             }
 
-            is BusinessException -> Triple(
+            if (cause is SQLException) {
+                var sqlException: SQLException? = cause
+
+                while (sqlException != null) {
+                    if (sqlException.sqlState == "23503") {
+                        return true
+                    }
+
+                    sqlException = sqlException.nextException
+                }
+            }
+
+            cause = cause.cause
+        }
+
+        return false
+    }
+
+    override fun toResponse(exception: Throwable): Response {
+        val (status, error, message) = when {
+            hasForeignKeyViolation(exception) -> Triple(
+                409,
+                "Conflict",
+                "Não é possível excluir este registro porque existem matrículas vinculadas."
+            )
+
+            exception is PersistenceException -> Triple(
+                500,
+                "Internal Server Error",
+                "An unexpected error occurred"
+            )
+
+            exception is BusinessException -> Triple(
                 409,
                 "Conflict",
                 exception.message ?: "Business rule violation"
             )
 
-            is ConstraintViolationException -> Triple(
+            exception is ConstraintViolationException -> Triple(
                 400,
                 "Bad Request",
                 exception.constraintViolations
                     .joinToString("; ") { it.message }
             )
 
-            is BadRequestException -> Triple(
+            exception is BadRequestException -> Triple(
                 400,
                 "Bad Request",
                 "Invalid request"
             )
 
-            is NotFoundException -> Triple(
+            exception is NotFoundException -> Triple(
                 404,
                 "Not Found",
                 exception.message ?: "Resource not found"
