@@ -108,6 +108,8 @@ class StudentService(
 
         val deleted = studentRepository.deleteById(id)
 
+        studentRepository.flush();
+
         if (deleted && student != null) {
             auditService.register(
                 entityType = AuditEntityType.STUDENT,

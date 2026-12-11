@@ -256,6 +256,7 @@ class CourseServiceTest {
 
         every { courseRepository.deleteById(id) } returns true
         every { courseRepository.findById(id) } returns course
+        every { courseRepository.flush() } returns Unit
 
         val result = courseService.delete(id)
 

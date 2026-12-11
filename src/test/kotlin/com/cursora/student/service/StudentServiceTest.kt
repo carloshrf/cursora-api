@@ -209,6 +209,7 @@ class StudentServiceTest {
     fun `should delete existing student and audit`() {
         every { repository.deleteById(student.id) } returns true
         every { repository.findById(student.id) } returns student
+        every { repository.flush() } returns Unit
 
         val result = service.delete(student.id)
 
@@ -235,6 +236,7 @@ class StudentServiceTest {
 
         every { repository.findById(id) } returns null
         every { repository.deleteById(id) } returns false
+        every { repository.flush() } returns Unit;
 
 
         val result = service.delete(id)

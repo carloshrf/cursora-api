@@ -113,19 +113,21 @@ class CourseService(
 
     @Transactional
     fun delete(id: UUID): Boolean {
-        val course = courseRepository.findById(id)
+        val course = courseRepository.findById(id) ?: return false
 
         val deleted = courseRepository.deleteById(id)
 
-        if (deleted && course != null) {
-            auditService.register(
-                entityType = AuditEntityType.COURSE,
-                entityId = course.id,
-                description = course.name,
-                action = AuditAction.DELETE,
-                userId = jwt.getClaim<String>("https://cursora.local/name")
-            )
-        }
+        if (!deleted) return false
+
+        courseRepository.flush();
+
+        auditService.register(
+            entityType = AuditEntityType.COURSE,
+            entityId = course.id,
+            description = course.name,
+            action = AuditAction.DELETE,
+            userId = jwt.getClaim<String>("https://cursora.local/name")
+        )
 
         return deleted
     }
