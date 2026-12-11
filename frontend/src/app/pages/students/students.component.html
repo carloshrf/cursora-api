@@ -1,0 +1,156 @@
+<div class="students-page">
+  <div class="page-heading">
+    <div>
+      <h2>Alunos</h2>
+      <p>Gerencie os alunos cadastrados na plataforma.</p>
+    </div>
+
+    @if (hasPermission("create:students")) {
+      <button type="button" class="primary-button" (click)="openForm()">
+        + Novo aluno
+      </button>
+    }
+  </div>
+
+  @if (
+    showForm &&
+    (hasPermission("create:students") || hasPermission("update:students"))
+  ) {
+    <section class="form-section">
+      <div class="form-header">
+        <h3>{{ editingStudentId ? "Editar aluno" : "Novo aluno" }}</h3>
+        <button type="button" class="close-button" (click)="closeForm()">
+          ×
+        </button>
+      </div>
+
+      <form (ngSubmit)="saveStudent()" #studentFormRef="ngForm">
+        <div class="form-fields">
+          <div class="form-group">
+            <label for="name">Nome</label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              [(ngModel)]="studentForm.name"
+              placeholder="Digite o nome do aluno"
+              maxlength="150"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="email">E-mail</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              [(ngModel)]="studentForm.email"
+              placeholder="Digite o e-mail do aluno"
+              maxlength="255"
+              required
+            />
+          </div>
+        </div>
+
+        @if (formError) {
+          <p class="form-error">{{ formError }}</p>
+        }
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeForm()"
+            [disabled]="saving"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="saving || studentFormRef.invalid"
+          >
+            {{
+              saving
+                ? "Salvando..."
+                : editingStudentId
+                  ? "Salvar alterações"
+                  : "Cadastrar aluno"
+            }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="students-section">
+    <div class="section-header">
+      <div>
+        <h3>Todos os alunos</h3>
+        <span>{{ students.length }} aluno(s) cadastrado(s)</span>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="feedback">Carregando alunos...</div>
+    } @else if (errorMessage) {
+      <div class="feedback error">
+        {{ errorMessage }}
+        <button type="button" (click)="loadStudents()">Tentar novamente</button>
+      </div>
+    } @else if (students.length === 0) {
+      <div class="feedback">Nenhum aluno cadastrado.</div>
+    } @else {
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail</th>
+              @if (
+                hasPermission("update:students") ||
+                hasPermission("delete:students")
+              ) {
+                <th>Ações</th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (student of students; track student.id) {
+              <tr>
+                <td>{{ student.name }}</td>
+                <td>{{ student.email }}</td>
+                <td>
+                  <div class="action-buttons">
+                    @if (hasPermission("update:students")) {
+                      <button
+                        type="button"
+                        class="edit-button"
+                        (click)="editStudent(student)"
+                      >
+                        ✏️
+                      </button>
+                    }
+
+                    @if (hasPermission("delete:students")) {
+                      <button
+                        type="button"
+                        class="delete-button"
+                        (click)="deleteStudent(student)"
+                      >
+                        ❌
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

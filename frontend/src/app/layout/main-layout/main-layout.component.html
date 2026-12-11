@@ -1,0 +1,97 @@
+<div class="app-container">
+  <button
+    class="sidebar-backdrop"
+    [class.visible]="isMenuOpen"
+    aria-label="Fechar menu"
+    (click)="closeMenu()"
+  ></button>
+
+  <aside class="sidebar" [class.open]="isMenuOpen">
+    <div class="brand">
+      <h1>Cursora</h1>
+      <span>Gestão acadêmica</span>
+    </div>
+
+    <nav>
+      <nav>
+        <span class="nav-section">MENU PRINCIPAL</span>
+
+        @if (hasPermission("read:students")) {
+          <a
+            routerLink="/students"
+            routerLinkActive="active"
+            (click)="closeMenu()"
+          >
+            Alunos
+          </a>
+        }
+        @if (hasPermission("read:courses")) {
+          <a
+            routerLink="/courses"
+            routerLinkActive="active"
+            (click)="closeMenu()"
+          >
+            Cursos
+          </a>
+        }
+
+        @if (hasPermission("read:enrollments")) {
+          <a
+            routerLink="/enrollments"
+            routerLinkActive="active"
+            (click)="closeMenu()"
+          >
+            Matrículas
+          </a>
+        }
+
+        <span class="nav-section">SISTEMA</span>
+        @if (hasPermission("read:audit")) {
+          <a
+            routerLink="/audit"
+            routerLinkActive="active"
+            (click)="closeMenu()"
+          >
+            Auditoria
+          </a>
+        }
+      </nav>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="header-left">
+        <button
+          class="menu-toggle"
+          type="button"
+          aria-label="Abrir ou fechar menu"
+          [attr.aria-expanded]="isMenuOpen"
+          (click)="toggleMenu()"
+        >
+          ☰
+        </button>
+
+        <span>Painel administrativo</span>
+      </div>
+
+      <div class="user-info">
+        @if (isAuthenticated$ | async) {
+          @if (user$ | async; as user) {
+            <div class="user-details">
+              <span>Usuário</span>
+              <strong>{{ user.name || user.email || "Usuário" }}</strong>
+            </div>
+          }
+        }
+        <button type="button" class="auth-button" (click)="logout()">
+          Sair
+        </button>
+      </div>
+    </header>
+
+    <section class="page-content">
+      <router-outlet />
+    </section>
+  </main>
+</div>
