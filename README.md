@@ -39,7 +39,7 @@ Hello, aqui é o Carlos. Vindo para declarar que teve sim utilização da IA. Ut
 
 
 ## ⚠️ Importante! ⚠️
-Para executar o projeto completo, basta acessar a branch front+back e ler as instruções no [readme.md](https://github.com/carloshrf/cursora-api/blob/front%2Bback/README.md)
+Para executar o projeto completo, basta acessar a branch ``front+back`` e ler as instruções no [readme.md](https://github.com/carloshrf/cursora-api/blob/front%2Bback/README.md)
 
 ## Tecnologias utilizadas
 
