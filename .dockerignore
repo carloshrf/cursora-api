@@ -1,5 +1,30 @@
-*
-!build/*-runner
-!build/*-runner.jar
-!build/lib/*
-!build/quarkus-app/*
+# Git e IDE
+.git
+.git/**
+.idea
+**/.idea
+.vscode
+
+# Gradle e Quarkus
+.gradle
+**/.gradle
+.kotlin
+**/.kotlin
+build
+**/build
+target
+**/target
+
+# Angular / Node
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+
+# Segredos e arquivos locais
+.env
+**/.env
+
+# Logs
+*.log
+**/*.log
