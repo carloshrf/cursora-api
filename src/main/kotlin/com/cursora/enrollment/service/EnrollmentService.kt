@@ -61,6 +61,13 @@ class EnrollmentService(
         return enrollmentRepository.findByCourseId(courseId)
     }
 
+    fun countByCourseId(courseId: UUID): Long {
+        return enrollmentRepository.countByCourseId(courseId)
+    }
+
+    fun findStudentsByCourseId(courseId: UUID) =
+        enrollmentRepository.findByCourseId(courseId).map { it.student }
+
     fun findByStudentId(studentId: UUID): List<Enrollment> {
         return enrollmentRepository.findByStudentId(studentId)
     }

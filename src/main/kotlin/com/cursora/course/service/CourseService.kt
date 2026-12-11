@@ -6,6 +6,9 @@ import com.cursora.audit.service.AuditService
 import com.cursora.course.domain.Course
 import com.cursora.course.repository.CourseRepository
 import com.cursora.shared.exception.BusinessException
+import com.cursora.course.dto.CourseListResponse
+import com.cursora.enrollment.service.EnrollmentService
+import com.cursora.student.dto.StudentResponse
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.eclipse.microprofile.jwt.JsonWebToken
@@ -17,7 +20,8 @@ import java.util.UUID
 class CourseService(
     private val courseRepository: CourseRepository,
     private val auditService: AuditService,
-    private val jwt: JsonWebToken
+    private val jwt: JsonWebToken,
+    private val enrollmentService: EnrollmentService
 ) {
 
     @Transactional
@@ -57,6 +61,24 @@ class CourseService(
 
     fun findById(id: UUID): Course? {
         return courseRepository.findById(id)
+    }
+
+    fun findAllWithStudentsCount(): List<CourseListResponse> {
+        return courseRepository.listAll().map { course ->
+            CourseListResponse.from(
+                course,
+                enrollmentService.countByCourseId(course.id)
+            )
+        }
+    }
+
+    fun findStudentsByCourseId(courseId: UUID): List<StudentResponse>? {
+        val course = courseRepository.findById(courseId)
+            ?: return null
+
+        return enrollmentService
+            .findStudentsByCourseId(courseId)
+            .map(StudentResponse::from)
     }
 
     @Transactional

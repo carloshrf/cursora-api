@@ -26,4 +26,8 @@ class EnrollmentRepository : PanacheRepositoryBase<Enrollment, UUID> {
     fun findByStudentId(studentId: UUID): List<Enrollment> {
         return list("student.id", studentId)
     }
+
+    fun countByCourseId(courseId: UUID): Long {
+        return count("course.id", courseId)
+    }
 }

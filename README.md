@@ -1,84 +1,349 @@
-# cursora-api-gradle
+# Cursora API
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+Backend da aplicação **Cursora**, uma plataforma de gestão acadêmica desenvolvida com Kotlin e Quarkus. A API disponibiliza os recursos para gerenciamento de alunos, cursos e matrículas, além de registrar as operações realizadas no sistema para fins de auditoria.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## Tecnologias utilizadas
 
-## Running the application in dev mode
+- Kotlin
+- Java 21
+- Quarkus 4
+- Gradle
+- PostgreSQL 16
+- Redis 7
+- Flyway
+- Hibernate ORM
+- Auth0 (OAuth 2.0 / OpenID Connect)
+- Docker e Docker Compose
 
-You can run your application in dev mode that enables live coding using:
+## Arquitetura
 
-```shell script
+O projeto utiliza uma arquitetura de monólito modular, organizando as responsabilidades em módulos independentes.
+
+Principais módulos:
+
+| Módulo | Responsabilidade |
+|---|---|
+| `student` | Gerenciamento de alunos. |
+| `course` | Gerenciamento de cursos. |
+| `enrollment` | Gerenciamento das matrículas entre alunos e cursos. |
+| `audit` | Registro e consulta das operações realizadas no sistema. |
+| `shared` | Componentes e recursos compartilhados. |
+
+### Persistência de dados
+
+O projeto utiliza dois mecanismos de armazenamento:
+
+**PostgreSQL**
+- Armazenamento de alunos.
+- Armazenamento de cursos.
+- Armazenamento de matrículas.
+- Relacionamentos e restrições de integridade referencial.
+
+**Redis**
+- Armazenamento dos registros de auditoria.
+- Utilização de uma lista Redis para armazenar os eventos.
+- Consulta dos registros em ordem cronológica inversa, apresentando os mais recentes primeiro.
+
+### Autenticação e autorização
+
+A autenticação é realizada pelo Auth0, utilizando tokens JWT.
+
+O Quarkus valida os tokens recebidos e utiliza as permissões presentes no access token para controlar o acesso aos endpoints.
+
+A autorização é baseada em RBAC (Role-Based Access Control).
+
+## Pré-requisitos
+
+Antes de executar o projeto, certifique-se de ter instalado:
+
+- Java 21 LTS.
+- Docker.
+- Docker Compose.
+- Git.
+
+Verifique a instalação do Java:
+
+```bash
+java --version
+```
+
+Verifique o Docker:
+
+```bash
+docker --version
+docker compose version
+```
+
+## Instalação
+
+Clone o repositório:
+
+```bash
+git clone <URL_DO_REPOSITORIO>
+```
+
+Acesse a pasta do projeto:
+
+```bash
+cd cursora-api-gradle
+```
+
+## Configuração do ambiente
+
+O backend utiliza variáveis de ambiente para configuração dos serviços e da autenticação.
+
+Configure o arquivo `.env` na raiz do projeto, conforme as propriedades utilizadas em `application.properties`.
+
+As principais configurações necessárias são:
+
+| Configuração | Descrição |
+|---|---|
+| PostgreSQL | URL de conexão, usuário e senha do banco de dados. |
+| Redis | Endereço e porta do servidor Redis. |
+| `AUTH0_ISSUER` | URL do emissor de tokens do Auth0. |
+| `AUTH0_AUDIENCE` | Identificador da API cadastrada no Auth0. |
+
+**Importante:** utilize os valores correspondentes ao seu ambiente. Não versione credenciais, senhas ou outros dados sensíveis.
+
+## Executando os serviços com Docker
+
+O projeto utiliza Docker Compose para disponibilizar o PostgreSQL e o Redis.
+
+Na raiz do projeto, execute:
+
+```bash
+docker compose up -d
+```
+
+Para verificar os containers:
+
+```bash
+docker compose ps
+```
+
+Para acompanhar os logs:
+
+```bash
+docker compose logs -f
+```
+
+Para interromper os serviços:
+
+```bash
+docker compose down
+```
+
+Os dados dos bancos são persistidos por meio de volumes Docker.
+
+## Executando a aplicação localmente
+
+O backend utiliza o Gradle Wrapper, portanto não é necessário instalar o Gradle globalmente.
+
+No Windows, utilizando o powershell, carregue as variáveis do arquivo `.env`:
+
+```bash
+set -a
+source .env
+set +a
+```
+
+Em seguida, execute a aplicação em modo de desenvolvimento:
+
+```bash
 ./gradlew quarkusDev
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+No PowerShell, configure as variáveis de ambiente equivalentes antes de executar o Gradle Wrapper (`.\gradlew.bat quarkusDev`).
 
-## Packaging and running the application
+A aplicação estará disponível na porta padrão do Quarkus:
 
-The application can be packaged using:
+```text
+http://localhost:8080
+```
 
-```shell script
+A API utiliza o prefixo (hardcoded):
+
+```text
+/api/v1
+```
+
+## Banco de dados e migrations
+
+O projeto utiliza Flyway para gerenciamento e versionamento do schema do PostgreSQL.
+
+As migrations são executadas automaticamente durante a inicialização da aplicação, conforme a configuração do projeto.
+
+As principais tabelas são:
+
+| Tabela | Descrição |
+|---|---|
+| `students` | Dados dos alunos. |
+| `courses` | Dados dos cursos. |
+| `enrollments` | Relacionamento entre alunos e cursos. |
+
+O Hibernate utiliza validação do schema para verificar a compatibilidade entre as entidades e a estrutura do banco de dados.
+
+## Endpoints disponíveis
+
+Todos os endpoints estão disponíveis sob o prefixo `/api/v1`.
+
+### Alunos
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| POST | `/students` | Cadastrar aluno. |
+| GET | `/students` | Listar alunos. |
+| GET | `/students/{id}` | Consultar aluno. |
+| PUT | `/students/{id}` | Atualizar aluno. |
+| DELETE | `/students/{id}` | Excluir aluno. |
+
+### Cursos
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| POST | `/courses` | Cadastrar curso. |
+| GET | `/courses` | Listar cursos, incluindo a quantidade de alunos matriculados (`studentsCount`). |
+| GET | `/courses/{id}` | Consultar os dados de um curso. |
+| GET | `/courses/{id}/students` | Listar todos os alunos matriculados em um curso. |
+| PUT | `/courses/{id}` | Atualizar curso. |
+| DELETE | `/courses/{id}` | Excluir curso. |
+
+
+### Matrículas
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| POST | `/enrollments` | Criar matrícula. |
+| GET | `/enrollments/course/{courseId}` | Listar matrículas de um curso. |
+| GET | `/enrollments/student/{studentId}` | Listar matrículas de um aluno. |
+| DELETE | `/enrollments/{id}` | Excluir matrícula. |
+
+Uma matrícula representa a associação entre um aluno e um curso. Essa associação não possui operação de atualização: para alterar o relacionamento, é necessário excluir a matrícula existente e criar uma nova.
+
+### Auditoria
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET | `/audit` | Consultar registros de auditoria. |
+
+As operações de criação, atualização e exclusão de alunos, cursos e matrículas geram eventos de auditoria armazenados no Redis.
+
+### Autenticação
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET | `/auth/me` | Consultar informações do usuário autenticado e suas permissões. |
+
+## Permissões
+
+O sistema utiliza permissões configuradas no Auth0.
+
+| Permissão | Descrição |
+|---|---|
+| `read:students` | Consultar alunos. |
+| `create:students` | Cadastrar alunos. |
+| `update:students` | Atualizar alunos. |
+| `delete:students` | Excluir alunos. |
+| `read:courses` | Consultar cursos. |
+| `create:courses` | Cadastrar cursos. |
+| `update:courses` | Atualizar cursos. |
+| `delete:courses` | Excluir cursos. |
+| `read:enrollments` | Consultar matrículas. |
+| `create:enrollments` | Criar matrículas. |
+| `delete:enrollments` | Excluir matrículas. |
+| `read:audit` | Consultar auditoria de forma seletiva. |
+| `read:all-audit` | Consultar todos os registros de auditoria. |
+
+### Perfis de acesso
+
+**Coordenador**
+- Gerenciamento de alunos.
+- Consulta de cursos.
+- Gerenciamento de matrículas.
+- Consulta de auditoria de alunos e matrículas.
+
+**Diretor**
+- Todas as permissões do Coordenador.
+- Gerenciamento de cursos.
+- Consulta de todos os registros de auditoria.
+
+As permissões são verificadas no backend, garantindo que o controle de acesso não dependa exclusivamente da interface frontend.
+
+## Tratamento de erros
+
+A API possui tratamento global de exceções, utilizando códigos HTTP adequados para representar os resultados das operações.
+
+| Código HTTP | Significado |
+|---|---|
+| 200 | Operação realizada com sucesso. |
+| 201 | Recurso criado com sucesso. |
+| 400 | Requisição inválida ou erro de validação. |
+| 401 | Usuário não autenticado. |
+| 403 | Usuário sem permissão para acessar o recurso. |
+| 404 | Recurso não encontrado. |
+| 409 | Conflito de dados ou violação de integridade. |
+
+## Build da aplicação
+
+Para compilar o projeto:
+
+```bash
 ./gradlew build
 ```
 
-It produces the `quarkus-run.jar` file in the `build/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `build/quarkus-app/lib/` directory.
+No Windows PowerShell:
 
-The application is now runnable using `java -jar build/quarkus-app/quarkus-run.jar`.
-
-If you want to build an _über-jar_, execute the following command:
-
-```shell script
-./gradlew build -Dquarkus.package.jar.type=uber-jar
+```powershell
+.\gradlew.bat build
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar build/*-runner.jar`.
+## Executando os testes
 
-## Creating a native executable
+Execute os testes automatizados:
 
-You can create a native executable using:
-
-```shell script
-./gradlew build -Dquarkus.native.enabled=true
+```bash
+./gradlew test
 ```
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+No Windows PowerShell:
 
-```shell script
-./gradlew build -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true
+```powershell
+.\gradlew.bat test
 ```
 
-You can then execute your native executable with: `./build/cursora-api-gradle-1.0.0-SNAPSHOT-runner`
+## Estrutura do projeto
 
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/gradle-tooling>.
+A organização dos pacotes segue a separação modular das responsabilidades:
 
-## Related Guides
+```text
+src/
+└── main/
+    ├── kotlin/
+    │   └── .../
+    │       ├── student/
+    │       ├── course/
+    │       ├── enrollment/
+    │       ├── audit/
+    │       └── shared/
+    │
+    └── resources/
+        ├── application.properties
+        └── db/
+            └── migration/
+```
 
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Hibernate Validator ([guide](https://quarkus.io/guides/validation)): Bean validation using Hibernate Validator and Jakarta Validation annotations
-- Flyway ([guide](https://quarkus.io/guides/flyway)): Handle your database schema migrations
-- SmallRye OpenAPI ([guide](https://quarkus.io/guides/openapi-swaggerui)): Generate OpenAPI schemas and serve Swagger UI for REST API documentation
-- Redis Client ([guide](https://quarkus.io/guides/redis)): Connect to Redis in either imperative or reactive style
-- Kotlin ([guide](https://quarkus.io/guides/kotlin)): Write your services in Kotlin
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
-- Hibernate ORM with Panache and Kotlin ([guide](https://quarkus.io/guides/hibernate-orm-panache-kotlin)): Define your persistent model in Hibernate ORM with Panache
-- OpenID Connect ([guide](https://quarkus.io/guides/security-oidc-bearer-token-authentication)): Secure applications with OpenID Connect and OAuth 2.0 using bearer tokens and authorization code flow
+## Integração com o frontend
 
-## Provided Code
+O backend fornece os endpoints consumidos pelo frontend Angular do Cursora.
 
-### Hibernate ORM
+Por padrão, a aplicação frontend utiliza:
 
-Create your first JPA entity
+```text
+http://localhost:4200
+```
 
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
+Essa origem deve estar autorizada na configuração de CORS do backend.
 
+---
 
-
-[Related Hibernate with Panache in Kotlin section...](https://quarkus.io/guides/hibernate-orm-panache-kotlin)
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+**Cursora API** — Backend da Plataforma de Gestão Acadêmica.

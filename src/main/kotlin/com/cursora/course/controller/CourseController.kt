@@ -3,6 +3,8 @@ package com.cursora.course.controller
 import com.cursora.course.dto.CourseRequest
 import com.cursora.course.dto.CourseResponse
 import com.cursora.course.service.CourseService
+import com.cursora.course.dto.CourseListResponse
+import com.cursora.student.dto.StudentResponse
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.validation.Valid
@@ -34,8 +36,8 @@ class CourseController(
 
     @GET
     @RolesAllowed("read:courses")
-    fun findAll(): List<CourseResponse> {
-        return courseService.findAll().map(CourseResponse::from)
+    fun findAll(): List<CourseListResponse> {
+        return courseService.findAllWithStudentsCount()
     }
 
     @GET
@@ -46,6 +48,16 @@ class CourseController(
             ?: throw NotFoundException("Course not found")
 
         return CourseResponse.from(course)
+    }
+
+    @GET
+    @Path("/{id}/students")
+    @RolesAllowed("read:courses")
+    fun findStudentsByCourseId(
+        @PathParam("id") id: UUID
+    ): List<StudentResponse> {
+        return courseService.findStudentsByCourseId(id)
+            ?: throw NotFoundException("Course not found")
     }
 
     @PUT
